@@ -11,6 +11,7 @@ import Footer from "./components/Footer";
 import Loader from "./components/Loader";
 import ScrollProgress from "./components/ScrollProgress";
 import CustomCursor from "./components/ui/CustomCursor";
+import AmbientCanvas3D from "./components/three/AmbientCanvas3D";
 import { useLenis } from "./hooks/useLenis";
 
 function App() {
@@ -25,6 +26,9 @@ function App() {
 
   return (
     <>
+      {/* Continuous subtle 3D background starfield */}
+      <AmbientCanvas3D />
+
       {/* Custom cursor (desktop only — hides itself on touch devices) */}
       <CustomCursor />
 
