@@ -25,7 +25,11 @@ const CustomCursor = () => {
       setIsExpanded(true);
     };
 
-    const onLeaveInteractive = () => {
+    const onLeaveInteractive = (e) => {
+      const nextTarget = e.relatedTarget;
+      if (nextTarget && nextTarget.closest?.("a, button, [data-cursor], .project-card, .project-row-card")) {
+        return;
+      }
       setLabel("");
       setIsExpanded(false);
     };
