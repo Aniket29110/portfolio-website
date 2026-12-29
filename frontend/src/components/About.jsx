@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { motion, useInView, useScroll, useTransform } from "framer-motion";
 import { aboutContent, personalInfo } from "../data/portfolioData";
 import profileImage from "../assets/profile.png";
+import TiltCard3D from "./ui/TiltCard3D";
 
 // ─── Count-up number animation ───────────────────────────────────
 const CountUp = ({ target, suffix = "", duration = 1.5 }) => {
@@ -16,6 +17,7 @@ const CountUp = ({ target, suffix = "", duration = 1.5 }) => {
     const startTime = performance.now();
     const isFloat = String(target).includes(".");
     const numericTarget = parseFloat(target);
+    let rafId;
 
     const animate = (now) => {
       const elapsed = now - startTime;
@@ -23,11 +25,12 @@ const CountUp = ({ target, suffix = "", duration = 1.5 }) => {
       const eased = 1 - Math.pow(1 - progress, 3);
       const current = eased * numericTarget;
       setValue(isFloat ? parseFloat(current.toFixed(1)) : Math.floor(current));
-      if (progress < 1) requestAnimationFrame(animate);
+      if (progress < 1) rafId = requestAnimationFrame(animate);
       else setValue(numericTarget);
     };
-    requestAnimationFrame(animate);
-  }, [isInView]);
+    rafId = requestAnimationFrame(animate);
+    return () => cancelAnimationFrame(rafId);
+  }, [isInView, target, duration]);
 
   return (
     <span ref={ref}>
@@ -43,17 +46,17 @@ const About = () => {
     target: imgRef,
     offset: ["start end", "end start"],
   });
-  const imgY = useTransform(scrollYProgress, [0, 1], ["-8%", "8%"]);
+  const imgY = useTransform(scrollYProgress, [0, 1], ["-6%", "6%"]);
 
   const stats = [
     { num: 5, suffix: "+", label: "Projects Shipped" },
-    { num: 3, suffix: "+", label: "Tech Stacks" },
+    { num: 16, suffix: "", label: "GitHub Repos" },
     { num: 100, suffix: "%", label: "Commitment" },
     { num: 24, suffix: "h", label: "Active & Available" },
   ];
 
   const skills = [
-    "React", "Node.js", "Python", "Flask",
+    "React", "Three.js", "Node.js", "Python", "Flask",
     "MongoDB", "Tailwind CSS", "Git", "Vite", "Supabase", "REST APIs",
   ];
 
@@ -62,7 +65,7 @@ const About = () => {
 
   const container = {
     hidden: {},
-    visible: { transition: { staggerChildren: 0.08, delayChildren: 0.2 } },
+    visible: { transition: { staggerChildren: 0.08, delayChildren: 0.15 } },
   };
   const paraVariant = {
     hidden: { clipPath: "inset(0 0 100% 0)", opacity: 0 },
@@ -73,7 +76,7 @@ const About = () => {
     },
   };
   const pillVariant = {
-    hidden: { opacity: 0, x: -20 },
+    hidden: { opacity: 0, x: -18 },
     visible: { opacity: 1, x: 0, transition: { duration: 0.4, ease: "easeOut" } },
   };
 
@@ -102,7 +105,7 @@ const About = () => {
           >
             <h2 className="about-heading">
               Building with speed,<br />
-              <span>precision & product taste.</span>
+              <span>precision &amp; product taste.</span>
             </h2>
 
             {/* Paragraphs with clip-path reveal */}
@@ -123,7 +126,8 @@ const About = () => {
                   initial={{ opacity: 0, y: 20 }}
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true }}
-                  transition={{ delay: 0.2 + i * 0.1 }}
+                  transition={{ delay: 0.15 + i * 0.08 }}
+                  whileHover={{ y: -4 }}
                 >
                   <div className="stat-number">
                     <CountUp target={s.num} suffix={s.suffix} />
@@ -142,7 +146,12 @@ const About = () => {
               viewport={{ once: true }}
             >
               {skills.map((skill) => (
-                <motion.span key={skill} className="skill-pill" variants={pillVariant}>
+                <motion.span
+                  key={skill}
+                  className="skill-pill"
+                  variants={pillVariant}
+                  whileHover={{ y: -3, scale: 1.05 }}
+                >
                   {skill}
                 </motion.span>
               ))}
@@ -157,7 +166,7 @@ const About = () => {
                   initial={{ opacity: 0, x: -15 }}
                   whileInView={{ opacity: 1, x: 0 }}
                   viewport={{ once: true }}
-                  transition={{ delay: 0.3 + i * 0.1 }}
+                  transition={{ delay: 0.25 + i * 0.08 }}
                 >
                   <span className="highlight-check">✓</span>
                   {h}
@@ -173,47 +182,49 @@ const About = () => {
               initial={{ opacity: 0, y: 10 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
-              transition={{ delay: 0.6 }}
+              transition={{ delay: 0.5 }}
             >
               Let's Talk →
             </motion.a>
           </motion.div>
 
-          {/* ── Right: photo ── */}
+          {/* ── Right: 3D tilted portrait card ── */}
           <div ref={imgRef} className="about-photo-col">
-            <div className="about-card">
-              {/* Corner border draws in on scroll */}
-              <motion.div
-                className="about-corner-border"
-                initial={{ pathLength: 0 }}
-                whileInView={{ pathLength: 1 }}
-                viewport={{ once: true }}
-              />
-
+            <TiltCard3D
+              className="about-card"
+              maxTilt={10}
+              glareColor="rgba(124, 77, 255, 0.2)"
+            >
               {/* Parallax image */}
               <motion.div
-                style={{ y: imgY, willChange: "transform" }}
+                style={{ y: imgY, willChange: "transform", transform: "translateZ(10px)" }}
                 className="about-img-wrap"
               >
                 <img src={profileImage} alt={personalInfo.name} className="about-img" />
               </motion.div>
 
-              {/* Floating card */}
+              {/* Floating badge with fixed continuous bob */}
               <motion.div
                 className="about-floating-card"
+                style={{ transform: "translateZ(48px)" }}
                 initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
-                transition={{ delay: 0.5, duration: 0.6 }}
-                animate={{ y: [0, -8, 0] }}
+                transition={{ delay: 0.35, duration: 0.6 }}
               >
-                <div className="afc-icon">🚀</div>
-                <div>
-                  <div className="afc-label">Open to Work</div>
-                  <div className="afc-value">Internships 2025</div>
-                </div>
+                <motion.div
+                  className="about-floating-inner"
+                  animate={{ y: [0, -7, 0] }}
+                  transition={{ duration: 3.6, repeat: Infinity, ease: "easeInOut" }}
+                >
+                  <div className="afc-icon">🚀</div>
+                  <div>
+                    <div className="afc-label">Open to Work</div>
+                    <div className="afc-value">Internships &amp; Roles</div>
+                  </div>
+                </motion.div>
               </motion.div>
-            </div>
+            </TiltCard3D>
           </div>
         </div>
       </div>
