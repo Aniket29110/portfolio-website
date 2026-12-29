@@ -1,14 +1,15 @@
-import { useState, useRef } from "react";
-import { motion, useMotionValue, useSpring, AnimatePresence } from "framer-motion";
-import { Github, Link2 } from "lucide-react";
+import { useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { Github, Link2, ArrowUpRight } from "lucide-react";
 import { projectFilters, projects } from "../data/portfolioData";
+import TiltCard3D from "./ui/TiltCard3D";
 
-// ─── Theme colors ────────────────────────────────────────────────
+// ─── Theme colors (dark-tuned) ───────────────────────────────────
 const THEME_COLORS = {
-  analytics: { primary: "#10b981", bg: "#f2fcf7", tagBg: "#e6f9f0", hover: "#059669" },
-  portfolio: { primary: "#7c4dff", bg: "#faf7ff", tagBg: "#f3efff", hover: "#673ab7" },
-  commerce: { primary: "#ff6b2c", bg: "#fffaf6", tagBg: "#fff1e6", hover: "#e55b1e" },
-  operations: { primary: "#3b82f6", bg: "#f5faff", tagBg: "#eef6ff", hover: "#2563eb" },
+  analytics: { primary: "#10b981", glare: "rgba(16,185,129,0.22)", tagBg: "rgba(16,185,129,0.14)", hover: "#059669" },
+  realestate: { primary: "#f59e0b", glare: "rgba(245,158,11,0.24)", tagBg: "rgba(245,158,11,0.15)", hover: "#d97706" },
+  commerce: { primary: "#ff6b2c", glare: "rgba(255,107,44,0.22)", tagBg: "rgba(255,107,44,0.15)", hover: "#e55b1e" },
+  operations: { primary: "#38bdf8", glare: "rgba(56,189,248,0.22)", tagBg: "rgba(56,189,248,0.14)", hover: "#0284c7" },
 };
 const getTC = (theme, type) => THEME_COLORS[theme]?.[type] || THEME_COLORS.analytics[type];
 
@@ -27,7 +28,7 @@ const BrowserFrame = ({ children, url }) => (
   </div>
 );
 
-// ─── Mock UIs (kept from original) ───────────────────────────────
+// ─── Mock UIs ────────────────────────────────────────────────────
 const DropoutPredictionMock = () => (
   <div className="mock-dashboard">
     <div className="mock-dash-top">
@@ -46,33 +47,62 @@ const DropoutPredictionMock = () => (
       <span className="mock-dash-label">Weekly Risk Inflow</span>
       <div className="mock-dash-chart">
         {[40, 65, 35, 85, 55, 70].map((h, i) => (
-          <div key={i} className="mock-dash-bar" style={{ height: `${h}%`, width: "12%", "--theme-primary": "#10b981", "--theme-hover": "#059669" }} />
+          <motion.div
+            key={i}
+            className="mock-dash-bar"
+            initial={{ scaleY: 0 }}
+            whileInView={{ scaleY: 1 }}
+            viewport={{ once: true }}
+            transition={{ delay: 0.1 + i * 0.06, duration: 0.5 }}
+            style={{ height: `${h}%`, width: "12%", transformOrigin: "bottom", "--theme-primary": "#10b981" }}
+          />
         ))}
       </div>
     </div>
   </div>
 );
 
-const PortfolioMock = () => (
-  <div className="mock-portfolio">
-    <div className="mock-port-nav"><span>Aniket Kumar</span><span style={{ display: "flex", gap: "0.5rem" }}><span>Home</span><span>Projects</span><span>Contact</span></span></div>
-    <div className="mock-port-hero">
-      <span style={{ fontSize: "0.55rem", fontWeight: 700, textTransform: "uppercase", color: "#c8b6ff", letterSpacing: "0.1em" }}>Full-Stack & Product</span>
-      <h4 className="mock-port-title">I build <span>ambitious</span> digital products</h4>
-      <p className="mock-port-subtitle">B.Tech CS student thinking like a builder and prototyping fast.</p>
-      <div className="mock-port-btns">
-        <div className="mock-port-btn" style={{ "--theme-primary": "#7c4dff" }}>Hire Me</div>
-        <div className="mock-port-btn outline">Resume</div>
+const RealEstateMock = () => (
+  <div className="mock-realestate">
+    <div className="mock-re-nav">
+      <span className="mock-re-logo">ESTATE<span>.</span></span>
+      <div className="mock-re-links">
+        <span>Villas</span>
+        <span>Map</span>
+        <span>Compare</span>
+      </div>
+      <span className="mock-re-pill">AI Advisor</span>
+    </div>
+    <div className="mock-re-body">
+      <div className="mock-re-listings">
+        {[
+          { bg: "linear-gradient(135deg, #f59e0b, #7c4dff)", name: "Skyline Villa", meta: "4 BHK · Pool", price: "₹3.4 Cr" },
+          { bg: "linear-gradient(135deg, #0ea5e9, #10b981)", name: "Azure Heights", meta: "3 BHK · Terrace", price: "₹1.8 Cr" },
+        ].map((home) => (
+          <div key={home.name} className="mock-re-card">
+            <div className="mock-re-thumb" style={{ background: home.bg }} />
+            <div className="mock-re-info">
+              <span className="mock-re-name">{home.name}</span>
+              <span className="mock-re-meta">{home.meta}</span>
+              <span className="mock-re-price">{home.price}</span>
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="mock-re-map">
+        <div className="mock-re-map-grid" />
+        <span className="mock-re-pin pin-1">₹3.4Cr</span>
+        <span className="mock-re-pin pin-2">₹1.8Cr</span>
+        <span className="mock-re-badge">5Y CAGR +11.4%</span>
       </div>
     </div>
-    <div className="mock-port-footer">© 2026 Aniket Kumar Singh</div>
   </div>
 );
 
 const ClothCoutureMock = () => (
   <div className="mock-shop">
     <div className="mock-shop-header"><span className="mock-shop-logo">COUTURE.</span><div className="mock-shop-nav"><span>Men</span><span>Women</span><span>Drops</span></div></div>
-    <div className="mock-shop-hero"><h4>Summer Drop 2026</h4><p>Curated lookbooks & editorial products.</p></div>
+    <div className="mock-shop-hero"><h4>Summer Drop 2026</h4><p>Curated lookbooks &amp; editorial products.</p></div>
     <div className="mock-shop-grid">
       {[
         { bg: "linear-gradient(135deg, #fbcfe8, #fda4af)", name: "Linen Shirt", price: "$89.00" },
@@ -139,142 +169,144 @@ const DisasterPredictionMock = () => (
 
 const MOCKS = {
   "dropout-prediction": <DropoutPredictionMock />,
-  "portfolio-website": <PortfolioMock />,
+  "real-estate": <RealEstateMock />,
   "cloth-couture": <ClothCoutureMock />,
   "fixify": <FixifyMock />,
   "ai-disaster-prediction": <DisasterPredictionMock />,
 };
 const MOCK_URLS = {
   "dropout-prediction": "dropout-prediction.edu",
-  "portfolio-website": "aniketdev.com",
+  "real-estate": "real-estate-omega-gules.vercel.app",
   "cloth-couture": "clothcouture.shop",
   "fixify": "fixify.workspace",
   "ai-disaster-prediction": "threat-predict.ai",
 };
 
-// ─── Magnetic project card ────────────────────────────────────────
+// ─── 3D perspective project card ─────────────────────────────────
 const ProjectCard = ({ project, index }) => {
-  const cardRef = useRef(null);
-  const rawX = useMotionValue(0);
-  const rawY = useMotionValue(0);
-  const x = useSpring(rawX, { stiffness: 150, damping: 20 });
-  const y = useSpring(rawY, { stiffness: 150, damping: 20 });
   const [hovered, setHovered] = useState(false);
   const isReversed = index % 2 !== 0;
 
   const primaryColor = getTC(project.preview.theme, "primary");
-  const bgColor = getTC(project.preview.theme, "bg");
+  const glareColor = getTC(project.preview.theme, "glare");
   const tagBgColor = getTC(project.preview.theme, "tagBg");
-
-  const onMouseMove = (e) => {
-    const rect = cardRef.current?.getBoundingClientRect();
-    if (!rect) return;
-    rawX.set((e.clientX - rect.left - rect.width / 2) * 0.06);
-    rawY.set((e.clientY - rect.top - rect.height / 2) * 0.06);
-  };
-  const onMouseLeave = () => { rawX.set(0); rawY.set(0); setHovered(false); };
 
   return (
     <motion.div
-      ref={cardRef}
-      className={`project-row-card project-card${isReversed ? " row-reversed" : ""}`}
-      style={{
-        x, y,
-        willChange: "transform",
-        "--theme-primary": primaryColor,
-        "--theme-bg": bgColor,
-        "--theme-tag-bg": tagBgColor,
-      }}
-      initial={{ opacity: 0, y: 60 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-5% 0px" }}
-      transition={{ duration: 0.65, delay: index * 0.1, ease: [0.215, 0.61, 0.355, 1] }}
-      onMouseMove={onMouseMove}
-      onMouseLeave={onMouseLeave}
-      onMouseEnter={() => setHovered(true)}
+      initial={{ opacity: 0, y: 55, rotateX: 8 }}
+      whileInView={{ opacity: 1, y: 0, rotateX: 0 }}
+      viewport={{ once: true, margin: "-6% 0px" }}
+      transition={{ duration: 0.65, delay: Math.min(index * 0.08, 0.24), ease: [0.215, 0.61, 0.355, 1] }}
+      style={{ perspective: "1200px" }}
     >
-      {/* Visual Preview */}
-      <div className="project-row-visual" style={{ overflow: "hidden", position: "relative" }}>
-        <motion.div
-          style={{ scale: hovered ? 1.04 : 1 }}
-          transition={{ duration: 0.4 }}
+      <TiltCard3D
+        className={`project-row-card project-card${isReversed ? " row-reversed" : ""}`}
+        maxTilt={6.5}
+        glareColor={glareColor}
+        style={{
+          "--theme-primary": primaryColor,
+          "--theme-tag-bg": tagBgColor,
+        }}
+        onMouseEnter={() => setHovered(true)}
+        onMouseLeave={() => setHovered(false)}
+      >
+        {/* Visual Preview floating forward in Z-space */}
+        <div
+          className="project-row-visual"
+          style={{
+            overflow: "hidden",
+            position: "relative",
+            transform: "translateZ(36px)",
+            boxShadow: hovered ? `0 24px 54px -16px ${glareColor}` : "0 14px 30px -12px rgba(0,0,0,0.6)",
+            transition: "box-shadow 0.35s ease",
+          }}
         >
-          <BrowserFrame url={MOCK_URLS[project.id] || "localhost:3000"}>
-            {MOCKS[project.id] || <DropoutPredictionMock />}
-          </BrowserFrame>
-        </motion.div>
+          <motion.div
+            animate={{ scale: hovered ? 1.035 : 1 }}
+            transition={{ duration: 0.38, ease: [0.215, 0.61, 0.355, 1] }}
+          >
+            <BrowserFrame url={MOCK_URLS[project.id] || "localhost:3000"}>
+              {MOCKS[project.id] || <DropoutPredictionMock />}
+            </BrowserFrame>
+          </motion.div>
 
-        {/* Hover overlay showing tech stack */}
-        <AnimatePresence>
-          {hovered && (
-            <motion.div
-              className="project-hover-overlay"
-              initial={{ y: "100%" }}
-              animate={{ y: "0%" }}
-              exit={{ y: "100%" }}
-              transition={{ duration: 0.35, ease: [0.215, 0.61, 0.355, 1] }}
-            >
-              <p className="overlay-label">Tech Stack</p>
-              <div className="overlay-tags">
-                {project.stack.map((t) => (
-                  <span key={t} className="overlay-tag">{t}</span>
-                ))}
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </div>
-
-      {/* Content */}
-      <div className="project-row-content">
-        <span className="project-row-category">{project.preview.eyebrow}</span>
-        <h3 className="project-row-title">{project.title}</h3>
-        <p className="project-row-desc">{project.tagline}</p>
-
-        {/* Tags — slide from left */}
-        <div className="project-row-tags">
-          {project.stack.map((t, i) => (
-            <motion.span
-              key={t}
-              className="project-row-tag"
-              initial={{ opacity: 0, x: -15 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: 0.1 + i * 0.06 }}
-            >
-              {t}
-            </motion.span>
-          ))}
+          {/* Hover overlay showing tech stack */}
+          <AnimatePresence>
+            {hovered && (
+              <motion.div
+                className="project-hover-overlay"
+                initial={{ y: "100%", opacity: 0.6 }}
+                animate={{ y: "0%", opacity: 1 }}
+                exit={{ y: "100%", opacity: 0.6 }}
+                transition={{ duration: 0.32, ease: [0.215, 0.61, 0.355, 1] }}
+              >
+                <p className="overlay-label">Tech Stack</p>
+                <div className="overlay-tags">
+                  {project.stack.map((t) => (
+                    <span key={t} className="overlay-tag">{t}</span>
+                  ))}
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
 
-        {/* Links */}
-        <div className="project-row-links">
-          {project.github && (
-            <motion.a
-              href={project.github}
-              target="_blank"
-              rel="noreferrer"
-              className="btn-row-primary"
-              whileHover={{ scale: 1.04 }}
-              whileTap={{ scale: 0.97 }}
-            >
-              <Github size={14} /> GitHub →
-            </motion.a>
-          )}
-          {project.live && (
-            <motion.a
-              href={project.live}
-              target="_blank"
-              rel="noreferrer"
-              className="btn-row-secondary"
-              whileHover={{ scale: 1.04 }}
-              whileTap={{ scale: 0.97 }}
-            >
-              <Link2 size={13} /> Live Preview
-            </motion.a>
-          )}
+        {/* Content floating mid-layer in Z-space */}
+        <div className="project-row-content" style={{ transform: "translateZ(24px)" }}>
+          <div className="project-row-meta">
+            <span className="project-row-category">{project.preview.eyebrow}</span>
+            {project.featuredLabel && (
+              <span className="project-row-badge">{project.featuredLabel}</span>
+            )}
+          </div>
+          <h3 className="project-row-title">{project.title}</h3>
+          <p className="project-row-desc">{project.tagline}</p>
+
+          {/* Tags */}
+          <div className="project-row-tags">
+            {project.stack.map((t, i) => (
+              <motion.span
+                key={t}
+                className="project-row-tag"
+                initial={{ opacity: 0, x: -12 }}
+                whileInView={{ opacity: 1, x: 0 }}
+                viewport={{ once: true }}
+                transition={{ delay: 0.08 + i * 0.05 }}
+              >
+                {t}
+              </motion.span>
+            ))}
+          </div>
+
+          {/* Links */}
+          <div className="project-row-links">
+            {project.github && (
+              <motion.a
+                href={project.github}
+                target="_blank"
+                rel="noreferrer"
+                className="btn-row-primary"
+                whileHover={{ scale: 1.05, y: -2 }}
+                whileTap={{ scale: 0.96 }}
+              >
+                <Github size={14} /> GitHub <ArrowUpRight size={13} />
+              </motion.a>
+            )}
+            {project.live && (
+              <motion.a
+                href={project.live}
+                target="_blank"
+                rel="noreferrer"
+                className="btn-row-secondary"
+                whileHover={{ scale: 1.05, y: -2 }}
+                whileTap={{ scale: 0.96 }}
+              >
+                <Link2 size={13} /> Live Preview
+              </motion.a>
+            )}
+          </div>
         </div>
-      </div>
+      </TiltCard3D>
     </motion.div>
   );
 };
@@ -282,7 +314,6 @@ const ProjectCard = ({ project, index }) => {
 // ─── Projects section ─────────────────────────────────────────────
 const Projects = () => {
   const [active, setActive] = useState("All");
-
   const filtered = active === "All" ? projects : projects.filter((p) => p.category === active);
 
   return (
@@ -308,7 +339,7 @@ const Projects = () => {
                   initial={{ y: "110%" }}
                   whileInView={{ y: "0%" }}
                   viewport={{ once: true }}
-                  transition={{ duration: 0.7, delay: 0.1 + i * 0.12, ease: [0.215, 0.61, 0.355, 1] }}
+                  transition={{ duration: 0.7, delay: 0.08 + i * 0.1, ease: [0.215, 0.61, 0.355, 1] }}
                 >
                   {word}
                 </motion.span>
@@ -321,39 +352,51 @@ const Projects = () => {
             initial={{ opacity: 0 }}
             whileInView={{ opacity: 1 }}
             viewport={{ once: true }}
-            transition={{ delay: 0.4 }}
+            transition={{ delay: 0.3 }}
+            style={{ marginInline: "auto" }}
           >
             A selection of real products, tools, and experiments — each framed around the problem it solves.
           </motion.p>
         </div>
 
-        {/* Filter buttons */}
+        {/* Filter buttons with animated shared layout pill */}
         <div className="projects-filters">
-          {projectFilters.map((f, i) => (
-            <motion.button
-              key={f}
-              className={`filter-btn${active === f ? " active" : ""}`}
-              onClick={() => setActive(f)}
-              initial={{ opacity: 0, y: 15 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: i * 0.08 }}
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-            >
-              {f}
-            </motion.button>
-          ))}
+          {projectFilters.map((f) => {
+            const isActive = active === f;
+            return (
+              <button
+                key={f}
+                className={`filter-btn${isActive ? " active" : ""}`}
+                onClick={() => setActive(f)}
+              >
+                {isActive && (
+                  <motion.span
+                    layoutId="activeProjectFilter"
+                    className="filter-btn-bg"
+                    transition={{ type: "spring", stiffness: 360, damping: 28 }}
+                  />
+                )}
+                <span className="filter-btn-label">{f}</span>
+              </button>
+            );
+          })}
         </div>
 
-        {/* Cards */}
-        <div className="projects-list">
-          <AnimatePresence mode="wait">
+        {/* Keyed wrapper fixes AnimatePresence mode="wait" */}
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={active}
+            className="projects-list"
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -16 }}
+            transition={{ duration: 0.32, ease: [0.215, 0.61, 0.355, 1] }}
+          >
             {filtered.map((project, index) => (
               <ProjectCard key={project.id} project={project} index={index} />
             ))}
-          </AnimatePresence>
-        </div>
+          </motion.div>
+        </AnimatePresence>
       </div>
     </section>
   );

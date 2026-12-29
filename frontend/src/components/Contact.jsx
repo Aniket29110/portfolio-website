@@ -1,6 +1,7 @@
 import { useMemo, useState, useRef, useEffect } from "react";
-import { motion, useInView, AnimatePresence } from "framer-motion";
+import { motion, useInView } from "framer-motion";
 import { contactInfo, personalInfo } from "../data/portfolioData";
+import TiltCard3D from "./ui/TiltCard3D";
 
 const EMAILJS_SERVICE_ID = import.meta.env.VITE_EMAILJS_SERVICE_ID;
 const EMAILJS_TEMPLATE_ID = import.meta.env.VITE_EMAILJS_TEMPLATE_ID;
@@ -22,6 +23,7 @@ const SplitFlapWord = ({ word, delay = 0 }) => {
   useEffect(() => {
     if (!isInView || started.current) return;
     started.current = true;
+    const intervals = [];
 
     word.split("").forEach((char, i) => {
       let iterations = 0;
@@ -42,9 +44,12 @@ const SplitFlapWord = ({ word, delay = 0 }) => {
             return next;
           });
         }
-      }, 40 + delay * 1000 / word.length);
+      }, 36 + (delay * 1000) / word.length);
+      intervals.push(interval);
     });
-  }, [isInView]);
+
+    return () => intervals.forEach(clearInterval);
+  }, [isInView, word, delay]);
 
   return (
     <span ref={ref} className="split-flap-word" aria-label={word}>
@@ -83,7 +88,11 @@ const FloatingField = ({ id, name, label, type = "text", value, onChange, error,
       <motion.label
         htmlFor={id}
         className="float-label"
-        animate={lifted ? { y: -24, scale: 0.8, color: "var(--orange)" } : { y: 0, scale: 1, color: "rgba(255,255,255,0.4)" }}
+        animate={
+          lifted
+            ? { y: -24, scale: 0.82, color: "var(--orange)" }
+            : { y: 0, scale: 1, color: "rgba(255,255,255,0.42)" }
+        }
         transition={{ duration: 0.2, ease: "easeOut" }}
       >
         {label}
@@ -101,7 +110,8 @@ const Contact = () => {
   const [isSending, setIsSending] = useState(false);
 
   const isConfigured = useMemo(
-    () => Boolean(EMAILJS_SERVICE_ID && EMAILJS_TEMPLATE_ID && EMAILJS_PUBLIC_KEY), []
+    () => Boolean(EMAILJS_SERVICE_ID && EMAILJS_TEMPLATE_ID && EMAILJS_PUBLIC_KEY),
+    []
   );
 
   const validate = () => {
@@ -116,18 +126,27 @@ const Contact = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     const errs = validate();
-    if (Object.keys(errs).length) { setErrors(errs); return; }
+    if (Object.keys(errs).length) {
+      setErrors(errs);
+      return;
+    }
     setErrors({});
     if (!isConfigured) {
-      setStatus({ type: "info", message: "EmailJS not configured yet. Please set up your .env file." });
+      setStatus({ type: "info", message: "EmailJS not configured yet. Reach out directly via email or GitHub!" });
       return;
     }
     setIsSending(true);
     try {
       const emailjs = (await import("@emailjs/browser")).default;
       await emailjs.send(
-        EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID,
-        { from_name: form.name, from_email: form.email, message: form.message, to_email: personalInfo.email },
+        EMAILJS_SERVICE_ID,
+        EMAILJS_TEMPLATE_ID,
+        {
+          from_name: form.name,
+          from_email: form.email,
+          message: form.message,
+          to_email: personalInfo.email,
+        },
         EMAILJS_PUBLIC_KEY
       );
       setStatus({ type: "success", message: "Message sent! I'll get back to you soon." });
@@ -141,14 +160,21 @@ const Contact = () => {
 
   const handleChange = (e) => {
     setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
-    if (errors[e.target.name]) setErrors((er) => { const n = { ...er }; delete n[e.target.name]; return n; });
+    if (errors[e.target.name]) {
+      setErrors((er) => {
+        const n = { ...er };
+        delete n[e.target.name];
+        return n;
+      });
+    }
   };
 
-  const socialLinks = [
-    { label: "Email", icon: "✉️", href: `mailto:${personalInfo.email}`, value: personalInfo.email },
-    { label: "GitHub", icon: "🐙", href: personalInfo.github, value: "github.com/Aniket291104" },
-    { label: "LinkedIn", icon: "💼", href: personalInfo.linkedin, value: "linkedin.com/in/aniket-kumar" },
-  ];
+  const socialLinks = contactInfo.map((item) => ({
+    label: item.label,
+    icon: ICONS[item.label] || "🔗",
+    href: item.href,
+    value: item.value,
+  }));
 
   return (
     <section id="contact" className="section contact-section">
@@ -166,43 +192,49 @@ const Contact = () => {
           <div className="split-flap-heading">
             <SplitFlapWord word="LET'S" delay={0} />
             {" "}
-            <SplitFlapWord word="WORK" delay={0.3} />
+            <SplitFlapWord word="WORK" delay={0.25} />
             <br />
-            <SplitFlapWord word="TOGETHER" delay={0.6} />
+            <SplitFlapWord word="TOGETHER" delay={0.5} />
           </div>
           <motion.p
             className="contact-sub"
             initial={{ opacity: 0, y: 15 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            transition={{ delay: 0.5 }}
+            transition={{ delay: 0.4 }}
           >
             You know about me — let's talk about you. Shoot a message and I'll respond within 24 hours.
           </motion.p>
         </div>
 
         <div className="contact-grid">
-          {/* Left: info + social */}
+          {/* Left: 3D contact cards */}
           <div className="contact-info-col">
             {socialLinks.map((item, i) => (
-              <motion.a
+              <motion.div
                 key={item.label}
-                href={item.href}
-                target="_blank"
-                rel="noreferrer"
-                className="contact-item"
                 initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
-                transition={{ delay: 0.1 + i * 0.1 }}
-                whileHover={{ x: 6 }}
+                transition={{ delay: 0.1 + i * 0.08 }}
               >
-                <span className="contact-item-icon">{item.icon}</span>
-                <div>
-                  <div className="contact-item-label">{item.label}</div>
-                  <div className="contact-item-value">{item.value}</div>
-                </div>
-              </motion.a>
+                <TiltCard3D maxTilt={8} glareColor="rgba(255,107,44,0.16)">
+                  <a
+                    href={item.href}
+                    target={item.label === "Email" ? undefined : "_blank"}
+                    rel={item.label === "Email" ? undefined : "noreferrer"}
+                    className="contact-item"
+                  >
+                    <span className="contact-item-icon" style={{ transform: "translateZ(26px)" }}>
+                      {item.icon}
+                    </span>
+                    <div style={{ transform: "translateZ(18px)" }}>
+                      <div className="contact-item-label">{item.label}</div>
+                      <div className="contact-item-value">{item.value}</div>
+                    </div>
+                  </a>
+                </TiltCard3D>
+              </motion.div>
             ))}
 
             <motion.div
@@ -210,13 +242,13 @@ const Contact = () => {
               initial={{ opacity: 0 }}
               whileInView={{ opacity: 1 }}
               viewport={{ once: true }}
-              transition={{ delay: 0.5 }}
+              transition={{ delay: 0.4 }}
             >
               🚀 Currently open to internships, freelance projects, and collaborative builds. Prefer fast-moving, product-minded teams.
             </motion.div>
           </div>
 
-          {/* Right: form */}
+          {/* Right: 3D-framed form */}
           <motion.form
             className="contact-form"
             onSubmit={handleSubmit}
@@ -224,19 +256,33 @@ const Contact = () => {
             initial={{ opacity: 0, y: 30 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            transition={{ delay: 0.2 }}
+            transition={{ delay: 0.15 }}
           >
             <FloatingField
-              id="contact-name" name="name" label="Your Name"
-              value={form.name} onChange={handleChange} error={errors.name}
+              id="contact-name"
+              name="name"
+              label="Your Name"
+              value={form.name}
+              onChange={handleChange}
+              error={errors.name}
             />
             <FloatingField
-              id="contact-email" name="email" label="Your Email" type="email"
-              value={form.email} onChange={handleChange} error={errors.email}
+              id="contact-email"
+              name="email"
+              label="Your Email"
+              type="email"
+              value={form.email}
+              onChange={handleChange}
+              error={errors.email}
             />
             <FloatingField
-              id="contact-message" name="message" label="Your Message"
-              value={form.message} onChange={handleChange} error={errors.message} rows={5}
+              id="contact-message"
+              name="message"
+              label="Your Message"
+              value={form.message}
+              onChange={handleChange}
+              error={errors.message}
+              rows={5}
             />
 
             {status.message && (
@@ -249,7 +295,6 @@ const Contact = () => {
               </motion.div>
             )}
 
-            {/* Fill animation submit button */}
             <motion.button
               type="submit"
               className="form-submit-btn"
